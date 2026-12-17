@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workspace Patch Review",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patch_digest": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changed_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "scope_result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_ASSESSED"
+      ]
+    },
+    "secret_scan_result": {
+      "enum": [
+        "PASS",
+        "FINDINGS",
+        "NOT_RUN"
+      ]
+    },
+    "dependency_review": {
+      "enum": [
+        "PASS",
+        "FINDINGS",
+        "NOT_RUN"
+      ]
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_RUN",
+              "BLOCKED"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "result"
+        ]
+      }
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "disposition": {
+      "enum": [
+        "ACCEPT",
+        "REJECT",
+        "REQUEST_CHANGES",
+        "HOLD"
+      ]
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "review_id",
+    "workspace_id",
+    "base_commit",
+    "patch_digest",
+    "changed_paths",
+    "scope_result",
+    "secret_scan_result",
+    "dependency_review",
+    "tests",
+    "disposition",
+    "reviewed_at"
+  ]
+}
