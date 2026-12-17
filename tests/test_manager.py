@@ -41,6 +41,7 @@ def contract_file(root: Path, write_paths=None, read_paths=None, forbidden=None)
 
 
 def create_workspace(tmp_path: Path, **kwargs):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     repo = make_repo(tmp_path)
     contract = contract_file(tmp_path, **kwargs)
     manager = WorkspaceManager(tmp_path / "state")
@@ -277,3 +278,41 @@ def test_workspace_manifest_fixture_conforms_to_draft_2020_12_schema():
     schema = json.loads((Path(__file__).parents[1] / "src" / "zerg_workspaces" / "schemas" / "workspace-manifest.schema.json").read_text())
     fixture = json.loads((Path(__file__).parent / "fixtures" / "workspace-manifest.schema-valid-only.json").read_text())
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(fixture)
+
+
+def test_candidate_patch_applies_to_separate_verification_workspace(tmp_path: Path):
+    worker_manager, repo, worker = create_workspace(tmp_path / "worker", write_paths=["src/app.py"])
+    worker_view = Path(worker["workspace_path"])
+    (worker_view / "src" / "app.py").write_text("print('candidate')\\n")
+    worker_audit = worker_manager.audit(worker["workspace_id"])
+    assert worker_audit["scope_result"] == "PASS"
+    worker_patch = worker_manager._paths(worker["workspace_id"])["patch"]
+
+    verifier_root = tmp_path / "verifier"
+    verifier_root.mkdir()
+    verifier_contract = contract_file(verifier_root, write_paths=[], read_paths=["src/"])
+    verifier_manager = WorkspaceManager(verifier_root / "state")
+    verifier = verifier_manager.create(repo, verifier_contract)
+    applied = verifier_manager.apply_patch(
+        verifier["workspace_id"], worker_patch, worker_audit["patch_sha256"], ["src/app.py"]
+    )
+    assert applied["state"] == "CANDIDATE_APPLIED"
+    assert Path(applied["workspace_path"], "src", "app.py").read_text() == "print('candidate')\\n"
+    assert applied["candidate_patch_sha256"] == worker_audit["patch_sha256"]
+    audit = verifier_manager.audit(verifier["workspace_id"])
+    assert audit["scope_result"] == "PASS"
+    assert audit["patch_sha256"] == worker_audit["patch_sha256"]
+
+
+def test_candidate_patch_digest_mismatch_is_rejected(tmp_path: Path):
+    worker_manager, repo, worker = create_workspace(tmp_path / "worker", write_paths=["src/app.py"])
+    view = Path(worker["workspace_path"])
+    (view / "src" / "app.py").write_text("print('candidate')\\n")
+    audit = worker_manager.audit(worker["workspace_id"])
+    verifier_root = tmp_path / "verifier"
+    verifier_root.mkdir()
+    verifier_contract = contract_file(verifier_root, write_paths=[], read_paths=["src/"])
+    verifier_manager = WorkspaceManager(verifier_root / "state")
+    verifier = verifier_manager.create(repo, verifier_contract)
+    with pytest.raises(WorkspaceError, match="SHA-256"):
+        verifier_manager.apply_patch(verifier["workspace_id"], worker_manager._paths(worker["workspace_id"])["patch"], "0" * 64, ["src/app.py"])
