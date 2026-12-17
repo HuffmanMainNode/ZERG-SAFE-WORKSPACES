@@ -260,3 +260,13 @@ def test_write_scope_cannot_overlap_forbidden_path(tmp_path: Path):
     manager = WorkspaceManager(tmp_path / "state")
     with pytest.raises(WorkspaceError, match="forbidden"):
         manager.create(repo, contract_file(tmp_path, write_paths=["src/secret.txt"]))
+
+
+def test_manifest_schema_rejects_invalid_network_policy(tmp_path: Path):
+    manager, _, manifest = create_workspace(tmp_path)
+    paths = manager._paths(manifest["workspace_id"])
+    invalid = dict(manifest)
+    invalid["network_policy"] = "ALLOW"
+    with pytest.raises(WorkspaceError, match="manifest schema"):
+        manager._write_manifest(paths, invalid)
+    assert manager.inspect(manifest["workspace_id"])["network_policy"] == "DENY"
