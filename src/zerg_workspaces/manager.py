@@ -309,7 +309,7 @@ class WorkspaceManager:
             raise WorkspaceError("repository must be a Git working tree")
         if (repo / ".gitmodules").exists():
             raise WorkspaceError("Git submodules are not supported in this workspace release")
-        tracked_paths = run_git(["ls-files", "-z"], repo).stdout.split("\\0")
+        tracked_paths = run_git(["ls-files", "-z"], repo).stdout.split("\0")
         for relative in tracked_paths:
             if relative.endswith(".gitattributes"):
                 attributes = repo / PurePosixPath(relative)
