@@ -1,1 +1,210 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://github.com/HuffmanMainNode/ZERG-SAFE-WORKSPACES/schemas/workspace-manifest.schema.json","title":"Zerg Workspace Manifest 0.2.0","type":"object","additionalProperties":false,"required":["schema_version","workspace_id","task_id","worker_role","repository_path","base_commit","source_path","workspace_path","read_paths","write_scopes","forbidden_paths","network_policy","isolation_level","state","created_at","updated_at"],"properties":{"schema_version":{"const":"0.2.0"},"workspace_id":{"type":"string","format":"uuid"},"task_id":{"type":"string","minLength":1},"worker_role":{"type":"string","minLength":1},"repository_path":{"type":"string","minLength":1},"base_commit":{"type":"string","pattern":"^[0-9a-f]{40,64}$"},"source_path":{"type":"string","minLength":1},"workspace_path":{"type":"string","minLength":1},"read_paths":{"type":"array","items":{"type":"string"}},"write_scopes":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","kind"],"properties":{"path":{"type":"string","minLength":1},"kind":{"enum":["file","directory"]}}}},"forbidden_paths":{"type":"array","items":{"type":"string"}},"network_policy":{"const":"DENY"},"isolation_level":{"enum":["LOGICAL","HARDENED"]},"state":{"enum":["ALLOCATED","ACTIVE","FROZEN","IN_REVIEW","REJECTED"]},"created_at":{"type":"string","format":"date-time"},"updated_at":{"type":"string","format":"date-time"},"recovered_at":{"type":"string","format":"date-time"},"execution":{"type":"object","additionalProperties":false,"required":["exit_code","timed_out","resource_report"],"properties":{"exit_code":{"type":["integer","null"]},"timed_out":{"type":"boolean"},"resource_report":{"type":"string"}}},"audit":{"type":"object","additionalProperties":false,"required":["scope_result","changed_paths","out_of_scope_paths","symlink_paths","patch_sha256","audited_at"],"properties":{"scope_result":{"enum":["PASS","FAIL"]},"changed_paths":{"type":"array","items":{"type":"string"}},"out_of_scope_paths":{"type":"array","items":{"type":"string"}},"symlink_paths":{"type":"array","items":{"type":"string"}},"patch_sha256":{"type":["string","null"],"pattern":"^[0-9a-f]{64}$"},"audited_at":{"type":"string","format":"date-time"}}}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HuffmanMainNode/ZERG-SAFE-WORKSPACES/schemas/workspace-manifest.schema.json",
+  "title": "Zerg Workspace Manifest 0.2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace_id",
+    "task_id",
+    "worker_role",
+    "repository_path",
+    "base_commit",
+    "source_path",
+    "workspace_path",
+    "read_paths",
+    "write_scopes",
+    "forbidden_paths",
+    "network_policy",
+    "isolation_level",
+    "state",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0"
+    },
+    "workspace_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "worker_role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "source_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "read_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "write_scopes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "directory"
+            ]
+          }
+        }
+      }
+    },
+    "forbidden_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "network_policy": {
+      "const": "DENY"
+    },
+    "isolation_level": {
+      "enum": [
+        "LOGICAL",
+        "HARDENED"
+      ]
+    },
+    "state": {
+      "enum": [
+        "ALLOCATED",
+        "ACTIVE",
+        "FROZEN",
+        "IN_REVIEW",
+        "REJECTED",
+        "CANDIDATE_APPLIED"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recovered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exit_code",
+        "timed_out",
+        "resource_report"
+      ],
+      "properties": {
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "resource_report": {
+          "type": "string"
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_result",
+        "changed_paths",
+        "out_of_scope_paths",
+        "symlink_paths",
+        "patch_sha256",
+        "audited_at"
+      ],
+      "properties": {
+        "scope_result": {
+          "enum": [
+            "PASS",
+            "FAIL"
+          ]
+        },
+        "changed_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "out_of_scope_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "symlink_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "patch_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "audited_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "candidate_patch_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "candidate_applied_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
