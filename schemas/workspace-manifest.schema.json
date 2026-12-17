@@ -81,9 +81,13 @@
         "REJECTED",
         "DISPOSED"
       ]
+    },
+    "schema_version": {
+      "const": "0.1.0"
     }
   },
   "required": [
+    "schema_version",
     "workspace_id",
     "project_id",
     "task_id",
