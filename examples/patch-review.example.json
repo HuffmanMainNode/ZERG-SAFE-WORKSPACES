@@ -1,0 +1,24 @@
+{
+  "review_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "workspace_id": "workspace-example-01",
+  "base_commit": "0000000000000000000000000000000000000000",
+  "patch_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "changed_paths": [
+    "src/example/module.py"
+  ],
+  "scope_result": "NOT_ASSESSED",
+  "secret_scan_result": "NOT_RUN",
+  "dependency_review": "NOT_RUN",
+  "tests": [
+    {
+      "name": "example-test",
+      "result": "NOT_RUN"
+    }
+  ],
+  "reviewer": "example-reviewer",
+  "disposition": "HOLD",
+  "reviewed_at": "2026-12-17T00:00:00Z",
+  "findings": [
+    "Synthetic fixture; no patch was reviewed."
+  ]
+}
