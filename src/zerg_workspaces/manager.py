@@ -305,9 +305,12 @@ class WorkspaceManager:
             raise WorkspaceError("repository must be a Git working tree")
         if (repo / ".gitmodules").exists():
             raise WorkspaceError("Git submodules are not supported in this workspace release")
-        for attributes in repo.rglob(".gitattributes"):
-            if ".git" not in attributes.parts and "filter=lfs" in attributes.read_text(encoding="utf-8", errors="ignore"):
-                raise WorkspaceError("Git LFS filters are not supported in this workspace release")
+        tracked_paths = run_git(["ls-files", "-z"], repo).stdout.split("\\0")
+        for relative in tracked_paths:
+            if relative.endswith(".gitattributes"):
+                attributes = repo / PurePosixPath(relative)
+                if attributes.is_file() and "filter=lfs" in attributes.read_text(encoding="utf-8", errors="ignore"):
+                    raise WorkspaceError("Git LFS filters are not supported in this workspace release")
         status = run_git(["status", "--porcelain", "--untracked-files=all"], repo)
         if status.stdout.strip():
             raise WorkspaceError("source repository must have a clean working tree")
@@ -359,8 +362,11 @@ class WorkspaceManager:
                         argv: list[str], memory_mb: int, cpus: float) -> list[str]:
         if not re.fullmatch(r"[^\s]+@sha256:[0-9a-f]{64}", image):
             raise WorkspaceError("Docker image must be pinned by an immutable sha256 digest")
-        if memory_mb < 128 or cpus <= 0:
-            raise WorkspaceError("container memory must be at least 128 MiB and CPU quota positive")
+        import math
+        if isinstance(memory_mb, bool) or not isinstance(memory_mb, int) or memory_mb < 128:
+            raise WorkspaceError("container memory must be an integer of at least 128 MiB")
+        if not math.isfinite(cpus) or cpus <= 0:
+            raise WorkspaceError("container CPU quota must be finite and positive")
         docker = shutil.which("docker")
         if not docker:
             raise WorkspaceError("Docker CLI is unavailable; execution fails closed")
@@ -371,14 +377,15 @@ class WorkspaceManager:
         if inspect.returncode:
             raise WorkspaceError("pinned Docker image is not present locally; automatic image pulls are disabled")
         image_user = inspect.stdout.strip()
-        if image_user in ("", "0", "0:0", "root", "root:root"):
+        image_user_name = image_user.split(":", 1)[0]
+        if image_user_name in ("", "0", "root"):
             raise WorkspaceError("Docker image must declare a non-root USER")
         view = paths["view"]
         if "," in str(view):
             raise WorkspaceError("workspace paths containing commas are unsupported by Docker mount syntax")
         command = [docker, "run", "--rm", "--pull=never", "--network", "none", "--read-only",
                    "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "128",
-                   "--memory", f"{memory_mb}m", "--cpus", str(cpus), "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=128m",
+                   "--memory", f"{memory_mb}m", "--memory-swap", f"{memory_mb}m", "--cpus", str(cpus), "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=128m",
                    "--mount", f"type=bind,source={view},target=/workspace,readonly", "--workdir", "/workspace",
                    "--env", "HOME=/tmp", "--env", "PATH=/usr/local/bin:/usr/bin:/bin", "--env", "GIT_CONFIG_NOSYSTEM=1",
                    "--env", "GIT_CONFIG_GLOBAL=/dev/null", "--cidfile", str(paths["cid"])]
@@ -395,6 +402,8 @@ class WorkspaceManager:
                 memory_mb: int = 768, cpus: float = 1.0) -> dict[str, Any]:
         if not argv:
             raise WorkspaceError("worker command is required")
+        if isinstance(max_wall_seconds, bool) or not isinstance(max_wall_seconds, int) or max_wall_seconds < 1:
+            raise WorkspaceError("wall-clock limit must be a positive integer")
         manifest, paths = self._load(workspace_id)
         if manifest["state"] not in ("ALLOCATED", "ACTIVE"):
             raise WorkspaceError(f"workspace cannot execute from state {manifest['state']}")
