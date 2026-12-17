@@ -113,5 +113,6 @@
     "tests",
     "disposition",
     "reviewed_at"
-  ]
+  ],
+  "$id": "https://raw.githubusercontent.com/HuffmanMainNode/ZERG-SAFE-WORKSPACES/main/schemas/patch-review.schema.json"
 }
