@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/HuffmanMainNode/workspace-manifest/blob/main/schemas/workspace-manifest.schema.json",
+  "$id": "https://raw.githubusercontent.com/HuffmanMainNode/ZERG-SAFE-WORKSPACES/main/schemas/workspace-manifest.schema.json",
   "title": "workspace-manifest",
   "type": "object",
   "additionalProperties": false,
