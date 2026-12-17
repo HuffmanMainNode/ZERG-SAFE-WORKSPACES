@@ -57,3 +57,10 @@ Threats include prompt-injected shell commands, malicious dependencies, path tra
 ## Current status
 
 Architecture and policy requirements. No hardened sandbox or production isolation adapter is claimed. Git worktree support alone must never be described as secure process isolation.
+## Machine-readable workspace assets
+
+- [Workspace manifest schema](schemas/workspace-manifest.schema.json).
+- [Patch review schema](schemas/patch-review.schema.json).
+- [Workspace manifest example](examples/workspace-manifest.example.json).
+- [Patch review example](examples/patch-review.example.json).
+- [Architecture](docs/ARCHITECTURE.md), [repository descriptor](zerg-repository.json), [agent contract](AGENTS.md), and [LLM index](llms.txt).
