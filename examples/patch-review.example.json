@@ -20,5 +20,6 @@
   "reviewed_at": "2026-12-17T00:00:00Z",
   "findings": [
     "Synthetic fixture; no patch was reviewed."
-  ]
+  ],
+  "schema_version": "0.1.0"
 }
