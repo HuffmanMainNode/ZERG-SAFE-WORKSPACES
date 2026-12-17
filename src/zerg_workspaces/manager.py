@@ -356,6 +356,49 @@ class WorkspaceManager:
             shutil.rmtree(paths["root"], ignore_errors=True)
             raise
 
+    def apply_patch(self, workspace_id: str, patch_file: str | Path, expected_sha256: str,
+                    authorized_write_paths: list[str]) -> dict[str, Any]:
+        manifest, paths = self._load(workspace_id)
+        if manifest["state"] != "ALLOCATED":
+            raise WorkspaceError(f"candidate patch can only be applied to ALLOCATED workspaces, got {manifest['state']}")
+        patch_path = Path(patch_file).expanduser().resolve(strict=True)
+        patch_bytes = patch_path.read_bytes()
+        patch_hash = hashlib.sha256(patch_bytes).hexdigest()
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256) or patch_hash != expected_sha256:
+            raise WorkspaceError("candidate patch SHA-256 does not match expected digest")
+        if not authorized_write_paths:
+            raise WorkspaceError("candidate patch application requires the originating contract write scopes")
+        source = paths["source"]
+        run_git(["apply", "--check", str(patch_path)], source)
+        run_git(["apply", str(patch_path)], source)
+        tracked = run_git(["diff", "--name-only", "-z", manifest["base_commit"]], source).stdout.split("\0")
+        untracked = run_git(["ls-files", "--others", "--exclude-standard", "-z"], source).stdout.split("\0")
+        changed = sorted(set(path for path in tracked + untracked if path))
+        scopes = []
+        for raw in authorized_write_paths:
+            rel, directory_hint = _relative_scope(raw)
+            source_path = _resolve_scope(source, rel)
+            tree_type = run_git(["cat-file", "-t", f"{manifest['base_commit']}:{rel}"], source, check=False).stdout.strip()
+            is_directory = directory_hint or source_path.is_dir() or tree_type == "tree"
+            scopes.append({"path": rel, "kind": "directory" if is_directory else "file"})
+        forbidden = manifest["forbidden_paths"]
+        out_of_scope = [path for path in changed if not _path_in_write_scope(path, scopes) or _is_forbidden(path, forbidden)]
+        symlinks = [path for path in changed if (source / PurePosixPath(path)).is_symlink()]
+        if not changed or out_of_scope or symlinks:
+            raise WorkspaceError(f"candidate patch rejected: changed={changed}, out_of_scope={out_of_scope}, symlinks={symlinks}")
+        writes = [scope["path"] + ("/" if scope["kind"] == "directory" else "") for scope in manifest["write_scopes"]]
+        shutil.rmtree(paths["view"])
+        paths["view"].mkdir()
+        _copy_selected(source, paths["view"], manifest["read_paths"], writes, forbidden)
+        baseline = _snapshot(paths["view"])
+        paths["baseline"].write_text(json.dumps(baseline, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        manifest["state"] = "CANDIDATE_APPLIED"
+        manifest["candidate_patch_sha256"] = patch_hash
+        manifest["candidate_paths"] = changed
+        manifest["candidate_applied_at"] = utc_now()
+        self._write_manifest(paths, manifest)
+        return manifest
+
     def _write_manifest(self, paths: dict[str, Path], manifest: dict[str, Any]) -> None:
         manifest["updated_at"] = utc_now()
         errors = sorted(self.manifest_validator.iter_errors(manifest), key=lambda error: list(error.absolute_path))
@@ -394,7 +437,9 @@ class WorkspaceManager:
                    "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "128",
                    "--memory", f"{memory_mb}m", "--memory-swap", f"{memory_mb}m", "--cpus", str(cpus), "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=128m",
                    "--mount", f"type=bind,source={view},target=/workspace,readonly", "--workdir", "/workspace",
-                   "--env", "HOME=/tmp", "--env", "PATH=/usr/local/bin:/usr/bin:/bin", "--env", "GIT_CONFIG_NOSYSTEM=1",
+                   "--env", "HOME=/tmp", "--env", "TMPDIR=/tmp", "--env", "XDG_CACHE_HOME=/tmp/cache",
+                   "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", "PYTEST_ADDOPTS=-p no:cacheprovider",
+                   "--env", "PATH=/usr/local/bin:/usr/bin:/bin", "--env", "GIT_CONFIG_NOSYSTEM=1",
                    "--env", "GIT_CONFIG_GLOBAL=/dev/null", "--cidfile", str(paths["cid"])]
         for scope in manifest["write_scopes"]:
             host_path = view / PurePosixPath(scope["path"])
@@ -406,13 +451,13 @@ class WorkspaceManager:
         return command
 
     def execute(self, workspace_id: str, image: str, argv: list[str], max_wall_seconds: int,
-                memory_mb: int = 768, cpus: float = 1.0) -> dict[str, Any]:
+                memory_mb: int = 768, cpus: float = 1.0, capture_output: bool = False) -> dict[str, Any]:
         if not argv:
             raise WorkspaceError("worker command is required")
         if isinstance(max_wall_seconds, bool) or not isinstance(max_wall_seconds, int) or max_wall_seconds < 1:
             raise WorkspaceError("wall-clock limit must be a positive integer")
         manifest, paths = self._load(workspace_id)
-        if manifest["state"] not in ("ALLOCATED", "ACTIVE"):
+        if manifest["state"] not in ("ALLOCATED", "CANDIDATE_APPLIED", "IN_REVIEW", "ACTIVE"):
             raise WorkspaceError(f"workspace cannot execute from state {manifest['state']}")
         governor = shutil.which("zerg-gov")
         if not governor:
@@ -421,7 +466,10 @@ class WorkspaceManager:
         manifest["isolation_level"] = "HARDENED"
         manifest["state"] = "ACTIVE"
         self._write_manifest(paths, manifest)
-        supervisor = [governor, "run", "--max-wall-seconds", str(max_wall_seconds), "--report", str(paths["report"]), "--", *docker_command]
+        supervisor = [governor, "run", "--max-wall-seconds", str(max_wall_seconds), "--report", str(paths["report"])]
+        if capture_output:
+            supervisor.append("--capture-output")
+        supervisor.extend(["--", *docker_command])
         result = subprocess.run(supervisor, capture_output=True, text=True)
         report = {}
         if paths["report"].exists():
