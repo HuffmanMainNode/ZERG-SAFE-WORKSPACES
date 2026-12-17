@@ -38,7 +38,7 @@ zerg-ws inspect --ws WORKSPACE_UUID
 zerg-ws recover --ws WORKSPACE_UUID
 ```
 
-A passing audit exports a binary-capable Git patch and records its SHA-256 digest. Out-of-scope changes, forbidden-path creation, and symlink creation reject the workspace. The source repository is never modified; the patch is retained in the workspace state directory for separate review.
+A passing audit exports a binary-capable Git patch and records its SHA-256 digest. Manager state is validated against the packaged Draft 2020-12 workspace-manifest schema. Out-of-scope changes, forbidden-path creation, and symlink creation reject the workspace. The source repository is never modified; the patch is retained in the workspace state directory for separate review.
 
 ## Platform and enforcement limits
 
