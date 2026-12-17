@@ -20,7 +20,11 @@
     "post_execution_scope_audit",
     "patch_export",
     "container_timeout_recovery",
-    "workspace_cli"
+    "workspace_cli",
+    "workspace_manifest_schema",
+    "manifest_schema_validation",
+    "filtered_read_scope",
+    "forbidden_path_filtering"
   ],
   "consumes": [
     "task_contract_permissions",
@@ -73,7 +77,7 @@
     "Do not claim TESTED or RELEASED until live Docker adversarial tests pass."
   ],
   "test_evidence": {
-    "unit_tests": "15 passed in local execution",
+    "unit_tests": "20 passed in local execution",
     "cli_smoke_test": "workspace create, filtered view, scoped modification, patch audit and SHA-256 export passed locally",
     "hosted_ci": "pending_confirmation",
     "live_docker_integration": "not_run_in_current_environment",
