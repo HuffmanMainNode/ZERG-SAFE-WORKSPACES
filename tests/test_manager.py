@@ -247,7 +247,7 @@ def test_git_lfs_filter_is_rejected(tmp_path: Path):
 
 def test_submodules_are_rejected(tmp_path: Path):
     repo = make_repo(tmp_path)
-    (repo / ".gitmodules").write_text("[submodule \\"module\\"]\n\tpath = module\n\turl = https://example.invalid/module\n")
+    (repo / ".gitmodules").write_text('[submodule "module"]\n\tpath = module\n\turl = https://example.invalid/module\n')
     subprocess.run(["git", "add", ".gitmodules"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-qm", "add submodule metadata"], cwd=repo, check=True)
     manager = WorkspaceManager(tmp_path / "state")
