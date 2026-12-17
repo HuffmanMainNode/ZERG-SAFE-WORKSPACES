@@ -77,9 +77,9 @@
     "Do not claim TESTED or RELEASED until live Docker adversarial tests pass."
   ],
   "test_evidence": {
-    "unit_tests": "20 passed in local execution",
+    "unit_tests": "21 passed in hosted GitHub Actions",
     "cli_smoke_test": "workspace create, filtered view, scoped modification, patch audit and SHA-256 export passed locally",
-    "hosted_ci": "pending_confirmation",
+    "hosted_ci": "passed",
     "live_docker_integration": "not_run_in_current_environment",
     "adversarial_container_escape_tests": "not_run"
   }
