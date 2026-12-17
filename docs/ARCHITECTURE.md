@@ -1,5 +1,22 @@
-# Workspace Lifecycle
+# Safe Workspaces Architecture
 
-Validate contract and identity; allocate isolated workspace from known base commit; apply runtime-enforced filesystem/process/network/secret policy; record baseline; execute and capture outcomes; freeze on return/cancel/expiry; generate patch and changed-file manifest; inspect scope and secret exposure; test; review; preserve snapshot and disposition.
+## Purpose
+Give each worker a bounded execution area and keep unreviewed changes separate from accepted project state.
 
-A Git worktree is not a sandbox. Rollback is explicit and auditable. Deleting a workspace does not reverse external side effects.
+## Components
+Workspace allocator; repository/base-commit resolver; path policy engine; OS/runtime sandbox adapter; secret broker; snapshot manager; patch exporter; scope validator; dependency scanner; review gate; rollback/disposal controller.
+
+## Workspace lifecycle
+Allocate -> record baseline -> enforce controls -> execute -> freeze -> export patch -> validate changed paths -> inspect secrets/dependencies -> test/review -> integrate or reject -> preserve snapshot -> dispose.
+
+## Isolation levels
+Logical directory separation, Git worktree separation, process/container isolation, and hardened isolation with network and syscall restrictions. A worktree is version-control separation only, not a security sandbox.
+
+## Required checks
+Path traversal, symlink escape, protected-file modification, overlapping writes, secret leakage, malicious dependency scripts, network egress, resource abuse, and external side effects.
+
+## Rollback
+Workspace rollback does not reverse external effects such as network requests, published releases, database changes, or messages. Such effects require separate compensating actions and audit records.
+
+## Status
+Architecture and policy requirements. No hardened sandbox implementation is claimed.
