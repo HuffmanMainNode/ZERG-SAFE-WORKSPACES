@@ -19,6 +19,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from jsonschema import Draft202012Validator, FormatChecker
+
 
 class WorkspaceError(ValueError):
     """Raised when workspace provisioning or execution must be rejected."""
@@ -281,6 +283,8 @@ class WorkspaceManager:
     def __init__(self, state_dir: str | Path):
         self.state_dir = Path(state_dir).expanduser().resolve()
         self.state_dir.mkdir(parents=True, exist_ok=True)
+        schema_path = Path(__file__).parent / "schemas" / "workspace-manifest.schema.json"
+        self.manifest_validator = Draft202012Validator(json.loads(schema_path.read_text(encoding="utf-8")), format_checker=FormatChecker())
         if os.name != "nt":
             self.state_dir.chmod(0o700)
 
@@ -354,6 +358,9 @@ class WorkspaceManager:
 
     def _write_manifest(self, paths: dict[str, Path], manifest: dict[str, Any]) -> None:
         manifest["updated_at"] = utc_now()
+        errors = sorted(self.manifest_validator.iter_errors(manifest), key=lambda error: list(error.absolute_path))
+        if errors:
+            raise WorkspaceError(f"workspace manifest schema validation failed: {errors[0].message}")
         temporary = paths["manifest"].with_suffix(".json.tmp")
         temporary.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         os.replace(temporary, paths["manifest"])
