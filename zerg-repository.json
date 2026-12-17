@@ -6,13 +6,21 @@
   "owner": "HuffmanMainNode",
   "visibility": "public",
   "role": "workspace_isolation_and_change_control",
-  "capability_status": "architecture_and_policy_requirements",
-  "summary": "Workspace allocation, file ownership, isolation levels, patch review, snapshots, and rollback metadata.",
+  "capability_status": "IMPLEMENTED",
+  "summary": "Local workspace provisioning, filtered source views, Docker-based isolated execution, write-scope mounts, post-execution scope audit, and patch export.",
   "provides": [
     "workspace_lifecycle",
     "isolation_levels",
     "patch_scope_validation",
-    "snapshot_and_rollback_model"
+    "snapshot_and_rollback_model",
+    "workspace_provisioning",
+    "filtered_worker_view",
+    "docker_isolation_policy",
+    "write_scope_bind_mounts",
+    "post_execution_scope_audit",
+    "patch_export",
+    "container_timeout_recovery",
+    "workspace_cli"
   ],
   "consumes": [
     "task_contract_permissions",
@@ -58,6 +66,17 @@
   ],
   "notes": [
     "This descriptor is descriptive metadata, not an authorization grant.",
-    "Actual implementation and test status must be verified from source and evidence."
-  ]
+    "Actual implementation and test status must be verified from source and evidence.",
+    "Execution requires Docker and ZERG-RESOURCE-GOVERNOR; missing prerequisites fail closed.",
+    "Only deny-all networking is supported.",
+    "No native Windows AppContainer or Linux Landlock/bubblewrap backend is implemented.",
+    "Do not claim TESTED or RELEASED until live Docker adversarial tests pass."
+  ],
+  "test_evidence": {
+    "unit_tests": "15 passed in local execution",
+    "cli_smoke_test": "workspace create, filtered view, scoped modification, patch audit and SHA-256 export passed locally",
+    "hosted_ci": "pending_confirmation",
+    "live_docker_integration": "not_run_in_current_environment",
+    "adversarial_container_escape_tests": "not_run"
+  }
 }
