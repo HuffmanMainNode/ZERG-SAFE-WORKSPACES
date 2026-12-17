@@ -270,3 +270,10 @@ def test_manifest_schema_rejects_invalid_network_policy(tmp_path: Path):
     with pytest.raises(WorkspaceError, match="manifest schema"):
         manager._write_manifest(paths, invalid)
     assert manager.inspect(manifest["workspace_id"])["network_policy"] == "DENY"
+
+
+def test_workspace_manifest_fixture_conforms_to_draft_2020_12_schema():
+    from jsonschema import Draft202012Validator, FormatChecker
+    schema = json.loads((Path(__file__).parents[1] / "src" / "zerg_workspaces" / "schemas" / "workspace-manifest.schema.json").read_text())
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "workspace-manifest.schema-valid-only.json").read_text())
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(fixture)
