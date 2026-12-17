@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HuffmanMainNode/workspace-manifest/blob/main/schemas/workspace-manifest.schema.json",
+  "title": "workspace-manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "worker_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "base_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "isolation_level": {
+      "enum": [
+        "LOGICAL",
+        "WORKTREE",
+        "PROCESS",
+        "HARDENED"
+      ]
+    },
+    "allowed_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "protected_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "network_policy": {
+      "enum": [
+        "DENY",
+        "ALLOWLIST",
+        "UNRESTRICTED_REQUIRES_APPROVAL"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "state": {
+      "enum": [
+        "ALLOCATED",
+        "ACTIVE",
+        "FROZEN",
+        "EXPORTED",
+        "IN_REVIEW",
+        "INTEGRATED",
+        "REJECTED",
+        "DISPOSED"
+      ]
+    }
+  },
+  "required": [
+    "workspace_id",
+    "project_id",
+    "task_id",
+    "worker_id",
+    "base_commit",
+    "workspace_path",
+    "isolation_level",
+    "allowed_paths",
+    "protected_paths",
+    "network_policy",
+    "created_at",
+    "state"
+  ]
+}
