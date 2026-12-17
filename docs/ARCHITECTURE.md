@@ -20,6 +20,10 @@ The worker view is assembled from contract-declared read and write paths. Forbid
 
 The post-execution audit compares a baseline content snapshot with the worker view. It rejects changes outside write scopes, forbidden-path changes, and symlinks. Only changed, allowed paths are copied into the manager-owned clone to produce a Git patch. The original repository is never modified.
 
+## Candidate patch application
+
+A verifier can provision a separate workspace from the original clean repository, apply a candidate patch only after checking its SHA-256 digest, verify that every changed path is authorized by the originating Task Contract, and rebuild the filtered view from the patched clone. The verifier workspace can declare zero write scopes so test commands run against a read-only candidate tree. Captured execution records stdout and stderr digests through ZERG-RESOURCE-GOVERNOR.
+
 ## Docker execution policy
 
 Execution requires:
