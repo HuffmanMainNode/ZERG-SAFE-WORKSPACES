@@ -20,6 +20,12 @@ def parser() -> argparse.ArgumentParser:
         cmd = sub.add_parser(name)
         cmd.add_argument("--ws", required=True)
         cmd.add_argument("--state-dir", type=Path, default=Path.home() / ".zerg" / "workspaces")
+    apply = sub.add_parser("apply", help="apply a candidate patch to a clean verification workspace")
+    apply.add_argument("--ws", required=True)
+    apply.add_argument("--state-dir", type=Path, default=Path.home() / ".zerg" / "workspaces")
+    apply.add_argument("--patch", type=Path, required=True)
+    apply.add_argument("--sha256", required=True)
+    apply.add_argument("--allowed-write-path", action="append", required=True)
     recover = sub.add_parser("recover", help="terminate an orphaned container and audit the workspace")
     recover.add_argument("--ws", required=True)
     recover.add_argument("--state-dir", type=Path, default=Path.home() / ".zerg" / "workspaces")
@@ -30,6 +36,7 @@ def parser() -> argparse.ArgumentParser:
     execute.add_argument("--max-wall-seconds", type=int, required=True)
     execute.add_argument("--memory-mb", type=int, default=768)
     execute.add_argument("--cpus", type=float, default=1.0)
+    execute.add_argument("--capture-output", action="store_true")
     execute.add_argument("command_argv", nargs=argparse.REMAINDER)
     return root
 
@@ -48,9 +55,11 @@ def main(argv: list[str] | None = None) -> int:
             manager.dispose(args.ws); result = {"disposed": True}
         elif args.command == "recover":
             result = manager.recover(args.ws)
+        elif args.command == "apply":
+            result = manager.apply_patch(args.ws, args.patch, args.sha256, args.allowed_write_path)
         else:
             command = args.command_argv[1:] if args.command_argv and args.command_argv[0] == "--" else args.command_argv
-            result = manager.execute(args.ws, args.image, command, args.max_wall_seconds, args.memory_mb, args.cpus)
+            result = manager.execute(args.ws, args.image, command, args.max_wall_seconds, args.memory_mb, args.cpus, args.capture_output)
         print(json.dumps(result, indent=2, sort_keys=True, default=str))
         if args.command == "diff" and result.get("scope_result") == "FAIL":
             return 3
