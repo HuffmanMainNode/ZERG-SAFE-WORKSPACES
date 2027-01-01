@@ -279,6 +279,11 @@ def _safe_copy_back(view: Path, source: Path, changed_paths: list[str]) -> None:
             dst.unlink()
 
 
+def _docker_container_missing(result: subprocess.CompletedProcess) -> bool:
+    message = (result.stderr or "").lower()
+    return "no such object" in message or "no such container" in message
+
+
 class WorkspaceManager:
     def __init__(self, state_dir: str | Path):
         self.state_dir = Path(state_dir).expanduser().resolve()
@@ -528,7 +533,7 @@ class WorkspaceManager:
             capture_output=True, text=True,
         )
         if inspect.returncode != 0:
-            if "no such object" not in (inspect.stderr or "").lower():
+            if not _docker_container_missing(inspect):
                 raise WorkspaceError(
                     "container state could not be verified; workspace remains ACTIVE"
                 )
@@ -539,7 +544,7 @@ class WorkspaceManager:
         removal = subprocess.run(
             [docker, "rm", "-f", container_id], capture_output=True, text=True
         )
-        if removal.returncode != 0 and "no such object" not in (removal.stderr or "").lower():
+        if removal.returncode != 0 and not _docker_container_missing(removal):
             raise WorkspaceError(
                 "container removal could not be verified; workspace remains ACTIVE"
             )
@@ -551,7 +556,7 @@ class WorkspaceManager:
             raise WorkspaceError(
                 "container still exists after cleanup; workspace remains ACTIVE"
             )
-        if "no such object" not in (verify.stderr or "").lower():
+        if not _docker_container_missing(verify):
             raise WorkspaceError(
                 "container absence could not be verified; workspace remains ACTIVE"
             )
