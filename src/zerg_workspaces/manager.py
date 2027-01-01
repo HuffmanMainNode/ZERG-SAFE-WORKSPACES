@@ -330,9 +330,9 @@ class WorkspaceManager:
             _relative_scope(raw)
             for raw in writes
         ]
-        index_entries = run_git(["ls-files", "-s", "-z"], repo).stdout.split("\\0")
+        index_entries = run_git(["ls-files", "-s", "-z"], repo).stdout.split("\0")
         for entry in index_entries:
-            if not entry or "\\t" not in entry:
+            if not entry or "\t" not in entry:
                 continue
             metadata, indexed_path = entry.split("\\t", 1)
             mode = metadata.split(" ", 1)[0]
