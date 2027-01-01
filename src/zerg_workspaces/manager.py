@@ -334,7 +334,7 @@ class WorkspaceManager:
         for entry in index_entries:
             if not entry or "\t" not in entry:
                 continue
-            metadata, indexed_path = entry.split("\\t", 1)
+            metadata, indexed_path = entry.split("\t", 1)
             mode = metadata.split(" ", 1)[0]
             if mode != "120000":
                 continue
