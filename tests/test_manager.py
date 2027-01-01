@@ -329,3 +329,57 @@ def test_candidate_patch_digest_mismatch_is_rejected(tmp_path: Path):
     verifier = verifier_manager.create(repo, verifier_contract)
     with pytest.raises(WorkspaceError, match="SHA-256"):
         verifier_manager.apply_patch(verifier["workspace_id"], worker_manager._paths(worker["workspace_id"])["patch"], "0" * 64, ["src/app.py"])
+
+
+def test_execute_verifies_container_cleanup_when_supervisor_report_is_missing(
+    tmp_path: Path, monkeypatch
+):
+    manager, _, manifest = create_workspace(tmp_path)
+    paths = manager._paths(manifest["workspace_id"])
+    import zerg_workspaces.manager as module
+
+    monkeypatch.setattr(
+        module.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in {"docker", "zerg-gov"} else None,
+    )
+    monkeypatch.setattr(
+        manager,
+        "_docker_command",
+        lambda *args: ["/usr/bin/docker", "run", "container-image"],
+    )
+    inspections = iter([
+        subprocess.CompletedProcess(
+            ["docker", "inspect"], 0, stdout="true\n", stderr=""
+        ),
+        subprocess.CompletedProcess(
+            ["docker", "inspect"], 1, stdout="", stderr="Error: No such object: container-123"
+        ),
+    ])
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        if args[0] == "/usr/bin/zerg-gov":
+            paths["cid"].write_text("container-123\n")
+            return subprocess.CompletedProcess(args, 1, stdout="", stderr="supervisor crashed")
+        if args[0] == "/usr/bin/docker":
+            if args[1] == "info":
+                return subprocess.CompletedProcess(args, 0, stdout="ok", stderr="")
+            if args[1] == "inspect":
+                return next(inspections)
+            return subprocess.CompletedProcess(args, 0, stdout="ok", stderr="")
+        if args[0] == "git":
+            if "diff" in args and not kwargs.get("text"):
+                return subprocess.CompletedProcess(args, 0, stdout=b"", stderr=b"")
+            return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+        raise AssertionError(f"unexpected subprocess: {args}")
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    manager.execute(
+        manifest["workspace_id"], "image@sha256:" + "a" * 64,
+        ["python", "-c", "pass"], 30,
+    )
+    assert any(call[:2] == ["/usr/bin/docker", "kill"] for call in calls)
+    assert any(call[:2] == ["/usr/bin/docker", "rm"] for call in calls)
+    assert not paths["cid"].exists()
