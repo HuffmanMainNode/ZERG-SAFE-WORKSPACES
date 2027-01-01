@@ -323,6 +323,32 @@ class WorkspaceManager:
         if declared_repository and Path(declared_repository.get("root", "")).resolve(strict=False) != repo:
             raise WorkspaceError("contract repository.root does not match requested repository")
         reads, writes, forbidden, task_id, role = _contract_scopes(contract)
+        declared_scopes = [
+            _relative_scope(raw, allow_root=True)
+            for raw in reads
+        ] + [
+            _relative_scope(raw)
+            for raw in writes
+        ]
+        index_entries = run_git(["ls-files", "-s", "-z"], repo).stdout.split("\\0")
+        for entry in index_entries:
+            if not entry or "\\t" not in entry:
+                continue
+            metadata, indexed_path = entry.split("\\t", 1)
+            mode = metadata.split(" ", 1)[0]
+            if mode != "120000":
+                continue
+            for scope_path, directory_hint in declared_scopes:
+                overlaps = (
+                    scope_path == "."
+                    or indexed_path == scope_path
+                    or scope_path.startswith(indexed_path + "/")
+                    or (directory_hint and indexed_path.startswith(scope_path + "/"))
+                )
+                if overlaps:
+                    raise WorkspaceError(
+                        f"tracked symlink overlaps a declared workspace scope: {indexed_path}"
+                    )
         workspace_id = str(uuid.uuid4())
         paths = self._paths(workspace_id)
         paths["root"].mkdir(parents=True, mode=0o700)
