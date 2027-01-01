@@ -19,7 +19,7 @@ def make_repo(root: Path) -> Path:
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
     subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
     subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repo, check=True)
-    subprocess.run(["git", "add", "--all"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "-f", "--all"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-qm", "initial"], cwd=repo, check=True)
     return repo
 
@@ -128,7 +128,14 @@ def test_create_rejects_symlink_in_declared_scope(tmp_path: Path):
         (repo / "src" / "escape").symlink_to(outside, target_is_directory=True)
     except OSError:
         pytest.skip("symlink creation unavailable")
-    subprocess.run(["git", "add", "--all"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "core.symlinks", "true"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "-f", "--all"], cwd=repo, check=True)
+    indexed = subprocess.run(
+        ["git", "ls-files", "-s", "src/escape"], cwd=repo,
+        capture_output=True, text=True, check=True,
+    )
+    if not indexed.stdout.startswith("120000 "):
+        pytest.skip("Git does not preserve symlink mode on this runner")
     subprocess.run(["git", "commit", "-qm", "add symlink"], cwd=repo, check=True)
     manager = WorkspaceManager(tmp_path / "state")
     with pytest.raises(WorkspaceError, match="symlink"):
