@@ -204,7 +204,12 @@ def test_recover_terminates_orphan_container_before_audit(tmp_path: Path, monkey
     manager._write_manifest(paths, manifest)
     import zerg_workspaces.manager as module
     monkeypatch.setattr(module.shutil, "which", lambda name: "/usr/bin/docker" if name == "docker" else None)
-    inspections = iter(["true\n", "false\n"])
+    inspections = iter([
+        subprocess.CompletedProcess(["docker", "inspect"], 0, stdout="true\n", stderr=""),
+        subprocess.CompletedProcess(
+            ["docker", "inspect"], 1, stdout="", stderr="Error: No such object: container-123"
+        ),
+    ])
     calls = []
     def fake_run(args, **kwargs):
         calls.append(args)
@@ -213,7 +218,7 @@ def test_recover_terminates_orphan_container_before_audit(tmp_path: Path, monkey
                 return subprocess.CompletedProcess(args, 0, stdout=b"", stderr=b"")
             return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
         if len(args) > 1 and args[1] == "inspect":
-            return subprocess.CompletedProcess(args, 0, stdout=next(inspections), stderr="")
+            return next(inspections)
         return subprocess.CompletedProcess(args, 0, stdout="ok\n", stderr="")
     monkeypatch.setattr(module.subprocess, "run", fake_run)
     audit = manager.recover(manifest["workspace_id"])
