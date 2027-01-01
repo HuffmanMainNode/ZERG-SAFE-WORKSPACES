@@ -38,10 +38,10 @@ zerg-ws inspect --ws WORKSPACE_UUID
 zerg-ws recover --ws WORKSPACE_UUID
 ```
 
-A passing audit exports a binary-capable Git patch and records its SHA-256 digest. Manager state is validated against the packaged Draft 2020-12 workspace-manifest schema. Out-of-scope changes, forbidden-path creation, and symlink creation reject the workspace. The source repository is never modified; the patch is retained in the workspace state directory for separate review.
+A passing audit exports a binary-capable Git patch and records its SHA-256 digest. Manager state is validated against the packaged Draft 2020-12 workspace-manifest schema. Out-of-scope changes, forbidden-path creation, filesystem symlinks, and tracked Git-index symlinks overlapping declared scopes reject the workspace. The source repository is never modified; the patch is retained in the workspace state directory for separate review.
 
 ## Platform and enforcement limits
 
 This runtime currently implements Docker-based execution, which can run through Docker Desktop on Windows or Docker Engine on Linux/macOS. Docker must be configured and available on the host. Unit and mocked-policy tests now run on Linux and Windows with Python 3.11–3.13; this does not mean a live Docker daemon is provisioned or adversarial container escape is tested in hosted CI. There is no native Windows AppContainer or Linux Landlock/bubblewrap backend in this release. If Docker or zerg-gov is missing, execution fails closed. Network allowlists are not supported; only deny-all is accepted.
 
-Docker execution has not yet been exercised against a live Docker daemon in CI. The unit suite tests provisioning, filtering, patch export, scope rejection, recovery logic, and the generated Docker security policy. Do not treat a passing unit suite as proof of a host/container escape test.
+The Linux/Windows Python 3.11–3.13 unit matrix passed [run #53089369674](https://github.com/HuffmanMainNode/ZERG-SAFE-WORKSPACES/actions/runs/53089369674) on commit `91101f81b0a42c2e1cfed15f0143f4a9b7f0df02`. The suite tests provisioning, filtering, patch export, scope rejection, recovery logic, and generated Docker policy using mocks. Docker execution has not been exercised against a live Docker daemon in hosted CI. Do not treat a passing unit suite as proof of a host/container escape test.
