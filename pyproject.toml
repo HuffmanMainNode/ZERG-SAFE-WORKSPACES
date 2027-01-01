@@ -7,7 +7,9 @@ name = "zerg-safe-workspaces"
 version = "0.1.0"
 description = "Isolated workspace provisioning, Docker execution, and patch scope auditing"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.11"
+authors = [{ name = "HuffmanMainNode" }]
 dependencies = [
     "jsonschema>=4.21,<5",
     "zerg-contracts @ git+https://github.com/HuffmanMainNode/ZERG-TASK-CONTRACTS.git@ee3f5204281a9f0568b692e910c7f561d878d01f",
