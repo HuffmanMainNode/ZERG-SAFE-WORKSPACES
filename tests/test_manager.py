@@ -368,6 +368,10 @@ def test_execute_verifies_container_cleanup_when_supervisor_report_is_missing(
                 return subprocess.CompletedProcess(args, 0, stdout="ok", stderr="")
             if args[1] == "inspect":
                 return next(inspections)
+            if args[1] == "rm":
+                return subprocess.CompletedProcess(
+                    args, 1, stdout="", stderr="Error response from daemon: No such container: container-123"
+                )
             return subprocess.CompletedProcess(args, 0, stdout="ok", stderr="")
         if args[0] == "git":
             if "diff" in args and not kwargs.get("text"):
