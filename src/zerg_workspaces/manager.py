@@ -503,10 +503,10 @@ class WorkspaceManager:
                 report = json.loads(paths["report"].read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 report = {"report_error": "invalid resource governor report"}
-        if report.get("timed_out"):
+        if paths["cid"].exists():
+            # Always verify/remove the container, including supervisor crashes or
+            # missing reports; a non-timeout exit does not prove no orphan remains.
             self._terminate_container(paths)
-        elif paths["cid"].exists():
-            paths["cid"].unlink(missing_ok=True)
         manifest["execution"] = {"exit_code": report.get("exit_code", result.returncode), "timed_out": report.get("timed_out", False), "resource_report": str(paths["report"])}
         manifest["state"] = "FROZEN"
         self._write_manifest(paths, manifest)
@@ -523,13 +523,38 @@ class WorkspaceManager:
         info = subprocess.run([docker, "info"], capture_output=True, text=True)
         if info.returncode:
             raise WorkspaceError("Docker daemon unavailable during timeout cleanup; workspace remains ACTIVE")
-        inspect = subprocess.run([docker, "inspect", "--format", "{{.State.Running}}", container_id], capture_output=True, text=True)
-        if inspect.returncode == 0 and inspect.stdout.strip().lower() == "true":
+        inspect = subprocess.run(
+            [docker, "inspect", "--format", "{{.State.Running}}", container_id],
+            capture_output=True, text=True,
+        )
+        if inspect.returncode != 0:
+            if "no such object" not in (inspect.stderr or "").lower():
+                raise WorkspaceError(
+                    "container state could not be verified; workspace remains ACTIVE"
+                )
+            paths["cid"].unlink(missing_ok=True)
+            return
+        if inspect.stdout.strip().lower() == "true":
             subprocess.run([docker, "kill", container_id], capture_output=True, text=True)
-        subprocess.run([docker, "rm", "-f", container_id], capture_output=True, text=True)
-        verify = subprocess.run([docker, "inspect", "--format", "{{.State.Running}}", container_id], capture_output=True, text=True)
-        if verify.returncode == 0 and verify.stdout.strip().lower() == "true":
-            raise WorkspaceError("container is still running after termination attempt; workspace remains ACTIVE")
+        removal = subprocess.run(
+            [docker, "rm", "-f", container_id], capture_output=True, text=True
+        )
+        if removal.returncode != 0 and "no such object" not in (removal.stderr or "").lower():
+            raise WorkspaceError(
+                "container removal could not be verified; workspace remains ACTIVE"
+            )
+        verify = subprocess.run(
+            [docker, "inspect", "--format", "{{.State.Running}}", container_id],
+            capture_output=True, text=True,
+        )
+        if verify.returncode == 0:
+            raise WorkspaceError(
+                "container still exists after cleanup; workspace remains ACTIVE"
+            )
+        if "no such object" not in (verify.stderr or "").lower():
+            raise WorkspaceError(
+                "container absence could not be verified; workspace remains ACTIVE"
+            )
         paths["cid"].unlink(missing_ok=True)
 
     def recover(self, workspace_id: str) -> dict[str, Any]:
