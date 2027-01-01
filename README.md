@@ -4,13 +4,13 @@ Local workspace provisioning, filtered source views, Docker execution, and patch
 
 ## Install
 
-Install the contract validator and resource supervisor first:
+Install Safe Workspaces and its commit-pinned contract validator and resource supervisor together:
 
 ```bash
-python -m pip install /path/to/ZERG-TASK-CONTRACTS
-python -m pip install /path/to/ZERG-RESOURCE-GOVERNOR
 python -m pip install .
 ```
+
+The dependency revisions are pinned in `pyproject.toml` to exact Git commits.
 
 ## Create a workspace
 
@@ -42,6 +42,6 @@ A passing audit exports a binary-capable Git patch and records its SHA-256 diges
 
 ## Platform and enforcement limits
 
-This runtime currently implements Docker-based execution, which can run through Docker Desktop on Windows or Docker Engine on Linux/macOS. Docker must be configured and available on the host. There is no native Windows AppContainer or Linux Landlock/bubblewrap backend in this release. If Docker or zerg-gov is missing, execution fails closed. Network allowlists are not supported; only deny-all is accepted.
+This runtime currently implements Docker-based execution, which can run through Docker Desktop on Windows or Docker Engine on Linux/macOS. Docker must be configured and available on the host. Unit and mocked-policy tests now run on Linux and Windows with Python 3.11–3.13; this does not mean a live Docker daemon is provisioned or adversarial container escape is tested in hosted CI. There is no native Windows AppContainer or Linux Landlock/bubblewrap backend in this release. If Docker or zerg-gov is missing, execution fails closed. Network allowlists are not supported; only deny-all is accepted.
 
 Docker execution has not yet been exercised against a live Docker daemon in CI. The unit suite tests provisioning, filtering, patch export, scope rejection, recovery logic, and the generated Docker security policy. Do not treat a passing unit suite as proof of a host/container escape test.
