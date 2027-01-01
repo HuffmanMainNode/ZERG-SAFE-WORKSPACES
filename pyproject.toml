@@ -12,8 +12,8 @@ requires-python = ">=3.11"
 authors = [{ name = "HuffmanMainNode" }]
 dependencies = [
     "jsonschema>=4.21,<5",
-    "zerg-contracts @ git+https://github.com/HuffmanMainNode/ZERG-TASK-CONTRACTS.git@ee3f5204281a9f0568b692e910c7f561d878d01f",
-    "zerg-resource-governor @ git+https://github.com/HuffmanMainNode/ZERG-RESOURCE-GOVERNOR.git@892b8702d5d686dc08863db580362ba79aae3557",
+    "zerg-contracts @ git+https://github.com/HuffmanMainNode/ZERG-TASK-CONTRACTS.git@7977fc7bb49efee489de031344c574e9549c1586",
+    "zerg-resource-governor @ git+https://github.com/HuffmanMainNode/ZERG-RESOURCE-GOVERNOR.git@55e46c55de37711223a6c402bd34b2fcfa4fdb18",
 ]
 
 [project.optional-dependencies]
